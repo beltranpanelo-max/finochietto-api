@@ -1,0 +1,70 @@
+CAMPO,VALOR_DUMMY,DESCRIPCION
+periodo,"Mayo 2026","Mes y año del tablero"
+,,
+=== INGRESOS (KPI E1) ===,,
+ing_asistencial,148200000,"Ingresos por actividad asistencial ($)"
+ing_investigacion,16000000,"Ingresos por investigación ($)"
+ing_otros,30800000,"Ingresos otros ($)"
+presupuesto_ingresos,200000000,"Presupuesto total de ingresos ($)"
+,,
+=== RESULTADO OPERATIVO (KPI E2) ===,,
+egresos_operativos,207000000,"Egresos operativos del período ($)"
+presupuesto_res_op_pct,-8,"Presupuesto resultado operativo (%)"
+,,
+=== MIX MEDIFE (KPI E3) ===,,
+actividad_total,1000,"Unidades totales de actividad"
+actividad_medife,352,"Unidades de actividad Medifé"
+,,
+=== DESVIACION PRESUPUESTO (KPI E4) ===,,
+gasto_real,207000000,"Gasto real del período ($)"
+gasto_presupuesto,200000000,"Gasto presupuestado ($)"
+,,
+=== OPERACION (KPI E5 & E6) ===,,
+altas_reales,960,"Altas dadas en el período"
+altas_proyectadas,1020,"Altas proyectadas en el período"
+egresos_camas,1900,"Egresos de camas del período"
+camas_disponibles,1000,"Promedio camas disponibles"
+presupuesto_giro,2.0,"Presupuesto giro de camas (veces/mes)"
+,,
+=== COSTOS (KPI E7) ===,,
+costo_laboral,119070000,"Costo laboral ($)"
+costo_tercerizados,53820000,"Costos tercerizados ($)"
+costo_medicamentos,14490000,"Costo medicamentos ($)"
+costo_otros,19620000,"Costos otros ($)"
+presup_pct_laboral,58,"Presupuesto % laboral"
+presup_pct_terc,27,"Presupuesto % tercerizados"
+presup_pct_med,7,"Presupuesto % medicamentos"
+,,
+=== OCUPACION (KPI E8) ===,,
+ocupacion_uti,93.1,"Ocupación UTI/UCO (%)"
+umbral_semaforo_E8,90,"Umbral semáforo E8 (%)"
+,,
+=== PRODUCCION (Slide 7) ===,,
+cirugias_totales,1040,"Cirugías realizadas"
+cirugias_roboticas,18,"Cirugías robóticas realizadas"
+ingresos_robotica,5000000,"Ingresos por cirugía robótica ($)"
+cirugias_alta_complejidad,33,"Cirugías de alta complejidad"
+consultas_emg,4300,"Consultas de emergencias"
+consultas_amb,4620,"Consultas ambulatorias"
+hemodinamias,1040,"Hemodinamias realizadas"
+dias_cama_ig,242,"Días cama internación general"
+dias_cama_uti,208,"Días cama UTI"
+ocupacion_general,91,"Ocupación general del sanatorio (%)"
+presup_cirugias,1000,"Presupuesto cirugías"
+presup_emg,4100,"Presupuesto consultas EMG"
+presup_amb,4500,"Presupuesto consultas AMB"
+presup_hemodi,1000,"Presupuesto hemodinamias"
+presup_dias_ig,230,"Presupuesto días cama IG"
+presup_dias_uti,200,"Presupuesto días cama UTI"
+,,
+=== DOTACION (KPI E9) ===,,
+dotacion_real,941,"FTE real del período"
+presupuesto_dotacion,930,"FTE presupuestado"
+,,
+=== CALIDAD (KPI E10) ===,,
+reingresos_pct,5.8,"% de reingresos"
+iih_pct,0.25,"% de infecciones intrahospitalarias"
+obitos_pct,1.2,"% óbitos"
+semaforo_reingresos,"🟢","Semáforo reingresos"
+semaforo_iih,"🟢","Semáforo IIH"
+semaforo_obitos,"🟡","Semáforo óbitos"

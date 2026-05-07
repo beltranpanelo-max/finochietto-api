@@ -1,0 +1,89 @@
+{
+  "name": "Finochietto – Tablero Ejecutivo Automático",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "months", "monthsInterval": 1 }] }
+      },
+      "id": "1",
+      "name": "🗓️ Schedule (1° de cada mes)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "TU_GOOGLE_SHEET_ID_AQUI", "mode": "id" },
+        "sheetName": { "__rl": true, "value": "Datos_Fuente", "mode": "name" },
+        "options": { "headerRow": 1, "valueRenderMode": "UNFORMATTED_VALUE" }
+      },
+      "id": "2",
+      "name": "📊 Leer Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ─── Extraer valores de Google Sheets ───────────────────────────────\nconst rows = $input.all();\nconst data = {};\n\nrows.forEach(row => {\n  const campo = row.json.CAMPO;\n  const valor = row.json.VALOR_DUMMY;\n  if (campo && !campo.startsWith('===') && valor !== undefined && valor !== '') {\n    data[campo] = valor;\n  }\n});\n\n// ─── Calcular KPIs ───────────────────────────────────────────────────────────\n\n// E1 – Ingresos\nconst ingAsist = parseFloat(data.ing_asistencial) || 0;\nconst ingInv   = parseFloat(data.ing_investigacion) || 0;\nconst ingOtros = parseFloat(data.ing_otros) || 0;\nconst ingTotal = ingAsist + ingInv + ingOtros;\nconst presupIngresos = parseFloat(data.presupuesto_ingresos) || 0;\n\nconst mixAsist = Math.round(ingAsist / ingTotal * 100);\nconst mixInv   = Math.round(ingInv   / ingTotal * 100);\nconst mixOtros = 100 - mixAsist - mixInv;\nconst desvioIng = ingTotal - presupIngresos;\n\nconst fmt_millones = v => {\n  const mm = v / 1_000_000;\n  return (mm >= 0 ? '$' : '-$') + Math.abs(mm).toFixed(0) + ' MM';\n};\n\n// E2 – Resultado Operativo\nconst egressOp = parseFloat(data.egresos_operativos) || 0;\nconst resOp    = ((ingTotal - egressOp) / ingTotal * 100);\nconst presupResOp = parseFloat(data.presupuesto_res_op_pct) || 0;\nconst desvioResOp = resOp - presupResOp;\n\n// E3 – Mix Medifé\nconst actTotal  = parseFloat(data.actividad_total)  || 0;\nconst actMedife = parseFloat(data.actividad_medife) || 0;\nconst pctMedife = (actMedife / actTotal * 100);\nconst metaMedife = 40;\nconst desvioMedife = pctMedife - metaMedife;\n\n// E4 – Desvío Real vs Presupuesto\nconst gastoReal   = parseFloat(data.gasto_real) || 0;\nconst gastoPresup = parseFloat(data.gasto_presupuesto) || 0;\nconst desvioPresup = ((gastoReal - gastoPresup) / gastoPresup * 100);\n\n// E5 – Cumplimiento de altas\nconst altasReales = parseFloat(data.altas_reales) || 0;\nconst altasProyec = parseFloat(data.altas_proyectadas) || 0;\nconst cumplAltas  = Math.round(altasReales / altasProyec * 100);\n\n// E6 – Giro de camas\nconst egresosCamas = parseFloat(data.egresos_camas) || 0;\nconst camasDisp    = parseFloat(data.camas_disponibles) || 0;\nconst giroCamas    = (egresosCamas / camasDisp);\nconst presupGiro   = parseFloat(data.presupuesto_giro) || 2.0;\nconst desvioGiro   = giroCamas - presupGiro;\n\n// E7 – Composición de costos\nconst costoTotal  = parseFloat(data.costo_laboral) + parseFloat(data.costo_tercerizados) +\n                    parseFloat(data.costo_medicamentos) + parseFloat(data.costo_otros);\nconst pctLaboral  = Math.round(parseFloat(data.costo_laboral)       / costoTotal * 100);\nconst pctTerc     = Math.round(parseFloat(data.costo_tercerizados)  / costoTotal * 100);\nconst pctMed      = Math.round(parseFloat(data.costo_medicamentos)  / costoTotal * 100);\nconst dLaboral    = pctLaboral - parseFloat(data.presup_pct_laboral);\nconst dTerc       = pctTerc   - parseFloat(data.presup_pct_terc);\nconst dMed        = pctMed    - parseFloat(data.presup_pct_med);\n\nconst fmt_pp = v => (v >= 0 ? '(+' : '(') + v.toFixed(1) + ' pp)';\n\n// E8 – Ocupación\nconst ocupUTI = parseFloat(data.ocupacion_uti) || 0;\nconst semE8   = parseFloat(data.umbral_semaforo_E8) || 90;\n\n// Producción\nconst cirTotales = parseFloat(data.cirugias_totales) || 0;\nconst cirRob     = parseFloat(data.cirugias_roboticas) || 0;\nconst ingRob     = parseFloat(data.ingresos_robotica) || 0;\nconst cirAlta    = parseFloat(data.cirugias_alta_complejidad) || 0;\nconst pctRob     = (cirRob / cirTotales * 100);\nconst crecRob    = 27.5; // simplificado para demo (vendría de histórico)\nconst ingRobPct  = (ingRob / ingTotal * 100);\nconst pctAlta    = (cirAlta / cirTotales * 100);\n\n// E9 – Dotación\nconst dotReal   = Math.round(parseFloat(data.dotacion_real));\nconst dotPresup = Math.round(parseFloat(data.presupuesto_dotacion));\nconst dotDesvio = dotReal - dotPresup;\n\n// E10 – Calidad\nconst reingresos = parseFloat(data.reingresos_pct) || 0;\nconst iih        = parseFloat(data.iih_pct) || 0;\nconst obitos     = parseFloat(data.obitos_pct) || 0;\n\n// Semáforo compuesto E10\nconst scoreReingresos = reingresos < 5  ? 100 : reingresos < 7  ? 70 : 40;\nconst scoreIIH        = iih < 0.3       ? 100 : iih < 0.5       ? 70 : 40;\nconst scoreObitos     = obitos < 1.5    ? 100 : obitos < 2.5     ? 70 : 40;\nconst semaforo10      = Math.round(0.35 * scoreReingresos + 0.25 * scoreIIH + 0.40 * scoreObitos);\nconst senales10_ok    = [scoreReingresos, scoreIIH, scoreObitos].filter(s => s >= 70).length;\nconst senales10_str   = senales10_ok + '/3';\n\n// ─── Armar payload para la API ───────────────────────────────────────────────\nconst payload = {\n  PERIODO:            data.periodo,\n\n  E1_INGRESOS:        fmt_millones(ingTotal),\n  E1_MIX_ASIST:       mixAsist.toString(),\n  E1_MIX_INV:         mixInv.toString(),\n  E1_MIX_OTROS:       mixOtros.toString(),\n  E1_PRESUP_ING:      fmt_millones(presupIngresos),\n  E1_DESVIO_ING:      '(' + fmt_millones(desvioIng) + ')',\n\n  E2_RES_OP:          resOp.toFixed(1) + '%',\n  E2_PRESUP_RES_OP:   presupResOp.toFixed(0) + '%',\n  E2_DESVIO_RES_OP:   fmt_pp(desvioResOp),\n\n  E3_PCT_MEDIFE:      pctMedife.toFixed(1) + '%',\n  E3_META_MEDIFE:     metaMedife + '%',\n  E3_DESVIO_MEDIFE:   fmt_pp(desvioMedife),\n\n  E4_DESVIO_PRESUP:   (desvioPresup >= 0 ? '+' : '') + desvioPresup.toFixed(1) + '%',\n  E4_PRESUP_DESV:     '0%',\n  E4_DESVIO_DESV:     fmt_pp(desvioPresup),\n\n  E5_CUMPL_ALTAS:     cumplAltas + '%',\n\n  E6_GIRO_CAMAS:      giroCamas.toFixed(1),\n  E6_PRESUP_GIRO:     presupGiro.toFixed(1),\n  E6_DESVIO_GIRO:     (desvioGiro >= 0 ? '+' : '') + desvioGiro.toFixed(1),\n\n  E7_PCT_LABORAL:     pctLaboral + '%',\n  E7_PCT_TERC:        pctTerc + '%',\n  E7_PCT_MED:         pctMed + '%',\n  E7_DESV_LAB:        fmt_pp(dLaboral),\n  E7_DESV_TERC:       fmt_pp(dTerc),\n  E7_DESV_MED:        fmt_pp(dMed),\n\n  E8_OCUPACION:       ocupUTI.toFixed(1) + '%',\n  E8_SEM_PCT:         semE8.toString(),\n\n  PROD_PCT_ROB:       pctRob.toFixed(1),\n  PROD_CREC_ROB:      crecRob.toFixed(1),\n  PROD_ING_ROB:       ingRobPct.toFixed(1),\n  PROD_PCT_ALTA_COMP: pctAlta.toFixed(1),\n  PROD_OCUP_GEN:      data.ocupacion_general.toString(),\n  PROD_CIRUGIAS:      Math.round(parseFloat(data.cirugias_totales)).toString(),\n  PROD_CONS_EMG:      Math.round(parseFloat(data.consultas_emg)).toString(),\n  PROD_CONS_AMB:      Math.round(parseFloat(data.consultas_amb)).toString(),\n  PROD_HEMODI:        Math.round(parseFloat(data.hemodinamias)).toString(),\n  PROD_DIAS_IG:       Math.round(parseFloat(data.dias_cama_ig)).toString(),\n  PROD_DIAS_UTI:      Math.round(parseFloat(data.dias_cama_uti)).toString(),\n\n  E9_DOTACION:        dotReal.toString(),\n  E9_PRESUP_DOT:      dotPresup.toString(),\n  E9_DESVIO_DOT:      (dotDesvio >= 0 ? '+' : '') + dotDesvio.toString(),\n\n  E10_SENALES:        senales10_str,\n  E10_REINGRESOS:     reingresos.toFixed(1),\n  E10_IIH:            iih.toFixed(2),\n  E10_OBITOS:         obitos.toFixed(1) + '%',\n  E10_SEM_COMPUESTO:  semaforo10.toString()\n};\n\nreturn [{ json: payload }];"
+      },
+      "id": "3",
+      "name": "🧮 Calcular KPIs",
+      "type": "n8n-nodes-base.code",
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU-APP.onrender.com/generate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
+      },
+      "id": "4",
+      "name": "📤 Llamar API → generar .pptx",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "name": "=Tablero_Ejecutivo_{{ $now.format('yyyy-MM') }}.pptx",
+        "driveId": { "__rl": true, "value": "My Drive", "mode": "list" },
+        "folderId": { "__rl": true, "value": "TU_FOLDER_ID_AQUI", "mode": "id" },
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "options": { "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation" }
+      },
+      "id": "5",
+      "name": "💾 Subir a Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [1180, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "tu-jefe@sanatoriofinochietto.com",
+        "subject": "=📊 Tablero Ejecutivo – {{ $now.format('MMMM yyyy') }}",
+        "emailType": "html",
+        "message": "=<h2>Tablero Directivo – {{ $now.format('MMMM yyyy') }}</h2><p>El tablero ejecutivo del mes fue generado automáticamente.</p><p>📎 <a href='{{ $('💾 Subir a Google Drive').item.json.webViewLink }}'>Abrir en Google Drive</a></p><br><p><small>Generado automáticamente por el sistema de KPIs de Finochietto.</small></p>",
+        "options": {}
+      },
+      "id": "6",
+      "name": "📧 Enviar email con link",
+      "type": "n8n-nodes-base.gmail",
+      "position": [1420, 300]
+    }
+  ],
+  "connections": {
+    "🗓️ Schedule (1° de cada mes)": { "main": [[{ "node": "📊 Leer Google Sheets", "type": "main", "index": 0 }]] },
+    "📊 Leer Google Sheets":         { "main": [[{ "node": "🧮 Calcular KPIs",       "type": "main", "index": 0 }]] },
+    "🧮 Calcular KPIs":              { "main": [[{ "node": "📤 Llamar API → generar .pptx", "type": "main", "index": 0 }]] },
+    "📤 Llamar API → generar .pptx": { "main": [[{ "node": "💾 Subir a Google Drive", "type": "main", "index": 0 }]] },
+    "💾 Subir a Google Drive":       { "main": [[{ "node": "📧 Enviar email con link", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
